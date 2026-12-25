@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Расписание</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    overflow: hidden;
+  }
+
+  .card {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    min-height: 175px;
+    background: linear-gradient(145deg, rgba(24, 24, 24, 0.96), rgba(14, 14, 14, 0.98));
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    border-radius: 34px;
+    padding: 20px 18px 20px 24px;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 14px;
+    color: #ffffff;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  }
+
+  .left {
+    flex: 1.35;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+  }
+
+  .label {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.82);
+    text-transform: uppercase;
+  }
+
+  .main-time {
+    font-size: 27px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    margin-top: 8px;
+    color: #ffffff;
+  }
+
+  .subject {
+    font-size: 16px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.92);
+    margin-top: 5px;
+    line-height: 1.2;
+    word-wrap: break-word;
+  }
+
+  .meta {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .countdown {
+    font-size: 14px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  .day-info {
+    font-size: 13px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.5);
+  }
+
+  .right {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.075);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 26px;
+    padding: 16px 14px 28px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 10px;
+    min-width: 120px;
+  }
+
+  .next-label {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    color: rgba(255, 255, 255, 0.9);
+    text-transform: uppercase;
+  }
+
+  .next-text {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: #ffffff;
+    word-break: normal;
+    overflow-wrap: break-word;
+  }
+
+  .refresh-btn {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(58, 58, 58, 0.85);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    transition: transform 0.2s ease, background 0.2s ease;
+  }
+
+  .refresh-btn:active {
+    transform: scale(0.9);
+    background: rgba(85, 85, 85, 0.95);
+  }
+
+  .refresh-btn svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: #ffffff;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .spin svg {
+    animation: rotate 0.5s ease;
+  }
+
+  @keyframes rotate {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="left">
+    <div>
+      <div class="label" id="statusLabel">СЕЙЧАС УРОК</div>
+      <div class="main-time" id="mainTime">--:-- – --:--</div>
+      <div class="subject" id="subjectName">Загрузка...</div>
+    </div>
+    <div class="meta">
+      <div class="countdown" id="countdownText"></div>
+      <div class="day-info" id="dayInfo">9А класс</div>
+    </div>
+  </div>
+
+  <div class="right">
+    <div class="next-label">ДАЛЬШЕ</div>
+    <div class="next-text" id="nextText">—</div>
+  </div>
+
+  <button class="refresh-btn" id="refreshBtn" aria-label="Обновить">
+    <svg viewBox="0 0 24 24">
+      <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+      <polyline points="21 3 21 9 15 9"/>
+    </svg>
+  </button>
+</div>
+
+<script>
+const SCHEDULE = {
+  1: [ // Понедельник
+    { s: "08:00", e: "08:40", n: "Разговоры о важном" },
+    { s: "08:50", e: "09:30", n: "Русский язык" },
+    { s: "10:00", e: "10:40", n: "География" },
+    { s: "11:00", e: "11:40", n: "Вероятность и статистика" },
+    { s: "12:00", e: "12:40", n: "Алгебра" },
+    { s: "12:50", e: "13:30", n: "Английский язык" },
+    { s: "13:40", e: "14:20", n: "Спорт. игры" }
+  ],
+  2: [ // Вторник
+    { s: "08:00", e: "08:40", n: "Биология" },
+    { s: "08:50", e: "09:30", n: "История" },
+    { s: "10:00", e: "10:40", n: "Обществознание" },
+    { s: "11:00", e: "11:40", n: "Физика" },
+    { s: "12:00", e: "12:40", n: "Литература" },
+    { s: "12:50", e: "13:30", n: "Геометрия" },
+    { s: "14:30", e: "15:10", n: "Мир профессий" }
+  ],
+  3: [ // Среда
+    { s: "08:00", e: "08:40", n: "Английский язык" },
+    { s: "08:50", e: "09:30", n: "Информатика" },
+    { s: "10:00", e: "10:40", n: "Алгебра" },
+    { s: "11:00", e: "11:40", n: "Русский язык" },
+    { s: "12:00", e: "12:40", n: "Химия" },
+    { s: "12:50", e: "13:30", n: "Физкультура" },
+    { s: "13:40", e: "14:20", n: "Физика" },
+    { s: "14:30", e: "15:10", n: "Семьеведение" }
+  ],
+  4: [ // Четверг
+    { s: "08:00", e: "08:40", n: "Литература" },
+    { s: "08:50", e: "09:30", n: "Биология" },
+    { s: "10:00", e: "10:40", n: "Физика" },
+    { s: "11:00", e: "11:40", n: "Русский язык" },
+    { s: "12:00", e: "12:40", n: "Труд (технология)" },
+    { s: "12:50", e: "13:30", n: "Алгебра" },
+    { s: "13:40", e: "14:20", n: "ОБЗР" },
+    { s: "14:30", e: "15:10", n: "Россия — мои горизонты" }
+  ],
+  5: [ // Пятница
+    { s: "08:00", e: "08:40", n: "Английский язык" },
+    { s: "08:50", e: "09:30", n: "Информатика" },
+    { s: "10:00", e: "10:40", n: "Геометрия" },
+    { s: "11:00", e: "11:40", n: "История" },
+    { s: "12:00", e: "12:40", n: "Физика" },
+    { s: "12:50", e: "13:30", n: "Литература" },
+    { s: "13:40", e: "14:20", n: "к. информ." }
+  ],
+  6: [ // Суббота
+    { s: "08:00", e: "08:40", n: "Физкультура" },
+    { s: "08:50", e: "09:30", n: "Химия" },
+    { s: "09:40", e: "10:20", n: "География" }
+  ]
+};
+
+const DAY_NAMES = ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"];
+
+function toMin(t) {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function update() {
+  const now = new Date();
+  const day = now.getDay();
+  const curMin = now.getHours() * 60 + now.getMinutes();
+  const lessons = SCHEDULE[day] || [];
+
+  const statusLabel = document.getElementById("statusLabel");
+  const mainTime = document.getElementById("mainTime");
+  const subjectName = document.getElementById("subjectName");
+  const countdownText = document.getElementById("countdownText");
+  const dayInfo = document.getElementById("dayInfo");
+  const nextText = document.getElementById("nextText");
+
+  dayInfo.textContent = `${DAY_NAMES[day]} • 9А`;
+
+  if (lessons.length === 0) {
+    statusLabel.textContent = "ВЫХОДНОЙ";
+    mainTime.textContent = "Отдых";
+    subjectName.textContent = "Сегодня уроков нет";
+    countdownText.textContent = "Завтра в школу";
+    nextText.textContent = SCHEDULE[1][0].n + " (Пн, 08:00)";
+    return;
+  }
+
+  for (let i = 0; i < lessons.length; i++) {
+    const start = toMin(lessons[i].s);
+    const end = toMin(lessons[i].e);
+
+    if (curMin >= start && curMin < end) {
+      statusLabel.textContent = "СЕЙЧАС УРОК";
+      mainTime.textContent = `${lessons[i].s} – ${lessons[i].e}`;
+      subjectName.textContent = lessons[i].n;
+      countdownText.textContent = `${end - curMin} мин до конца`;
+      nextText.textContent = (i + 1 < lessons.length) ? lessons[i + 1].n : "Это последний урок";
+      return;
+    }
+
+    if (curMin < start) {
+      statusLabel.textContent = i === 0 ? "ДО УРОКОВ" : "ПЕРЕМЕНА";
+      mainTime.textContent = `${lessons[i].s} – ${lessons[i].e}`;
+      subjectName.textContent = lessons[i].n;
+      countdownText.textContent = `Через ${start - curMin} мин`;
+      nextText.textContent = (i + 1 < lessons.length) ? lessons[i + 1].n : "Последний на сегодня";
+      return;
+    }
+  }
+
+  // После всех уроков
+  const nextDay = day === 6 ? 1 : day + 1;
+  statusLabel.textContent = "УРОКИ ВСЁ";
+  mainTime.textContent = "Свободен";
+  subjectName.textContent = "На сегодня закончено";
+  countdownText.textContent = "Можно отдыхать";
+  nextText.textContent = SCHEDULE[nextDay] ? `${SCHEDULE[nextDay][0].n} (${DAY_NAMES[nextDay].slice(0,2)}, ${SCHEDULE[nextDay][0].s})` : "Выходной";
+}
+
+document.getElementById("refreshBtn").addEventListener("click", function() {
+  this.classList.remove("spin");
+  void this.offsetWidth;
+  this.classList.add("spin");
+  update();
+});
+
+update();
+setInterval(update, 30000);
+</script>
+</body>
+</html>
